@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>سجل القداسات</title>
+<title>Masses and Meetings</title>
 <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&display=swap" rel="stylesheet">
 <style>
 :root{--bg:#F5F3F6;--card:#fff;--ink:#2A1F27;--muted:#7A6B75;--wine:#7A1F3D;--gold:#B8901F;--line:#E4DDE3;--soft:#FAF7FA;--danger:#B3261E;
@@ -109,7 +109,7 @@ async function init(){
   try{await loadAll(data.session.user.id);go({v:'home'})}
   catch(e){console.error(e);out('<div class="card"><h2>تعذّر تحميل البيانات</h2><div class="note">تأكدي من الاتصال بالإنترنت وحاولي مرة أخرى.</div><div style="height:10px"></div><button class="btn" data-act="retry">إعادة المحاولة</button></div>')}
 }
-function loginScreen(){out(`<header><span class="cross">✝</span><h1>سجل القداسات</h1></header><div class="card"><h2>تسجيل الدخول</h2>
+function loginScreen(){out(`<header><span class="cross">✝</span><h1 dir="ltr">Masses and Meetings</h1></header><div class="card"><h2>تسجيل الدخول</h2>
  <label>اسم المستخدم</label><input id="lemail" autocomplete="username" autocapitalize="none" dir="ltr" placeholder="مثال: mina">
  <label>كلمة السر</label><input id="lpass" type="password" autocomplete="current-password" dir="ltr">
  <div style="height:12px"></div><button class="btn" data-act="login">دخول</button></div>`)}
@@ -123,8 +123,11 @@ const who=(n,c)=>n?`<b>${esc(n)}</b>${c?' (فصل '+esc(c)+')':''}`:'';
 const out=h=>{const a=document.getElementById('app');a.className='wrap';a.innerHTML=h;scrollTo(0,0)};
 const back=t=>`<header><button class="back" data-act="back">→ رجوع</button><h1>${t}</h1></header>`;
 
-function home(){out(`<header><span class="cross">✝</span><h1>سجل القداسات</h1><button class="hbtn" data-act="logout">خروج</button></header>
- <div class="tiles">${STAGES.map(s=>`<button class="tile" data-act="stage" data-s="${s.id}"><span class="ic">${s.icon}</span><span>${s.name}<small>${s.g.length>1?s.g.length+' صفوف':'صف واحد'}</small></span></button>`).join('')}</div><button class="btn adm" data-act="report" style="margin-top:14px">📊 تقرير حضور المدرسين</button><button class="btn ghost adm" data-act="pw" style="margin-top:10px">🔑 تغيير كلمة السر</button>`)}
+let myG=[];try{myG=JSON.parse(localStorage.getItem('mm-grades'))||[]}catch(e){}
+const vis=g=>isAdmin||myG.includes(g);
+function gradesPicker(){out(`<header><span class="cross">✝</span><h1 dir="ltr">Masses and Meetings</h1></header><div class="card"><h2>اختاري صفوفك</h2><div class="note" style="margin:0 0 8px">هتظهر لك الصفوف دي بس في الصفحة الرئيسية، وتقدري تغيّريها بعدين.</div>${STAGES.flatMap(st=>st.g.map(([g,n])=>`<label class="chk"><input type="checkbox" data-mg="${g}"${myG.includes(g)?' checked':''}><span>${n} - ${st.name}</span></label>`)).join('')}<div style="height:10px"></div><button class="btn" data-act="mgok">حفظ</button></div>`)}
+function home(){if(!isAdmin&&!myG.length){gradesPicker();return}out(`<header><span class="cross">✝</span><h1 dir="ltr">Masses and Meetings</h1><button class="hbtn" data-act="logout">خروج</button></header>
+ <div class="tiles">${STAGES.filter(s=>s.g.some(x=>vis(x[0]))).map(s=>`<button class="tile" data-act="stage" data-s="${s.id}"><span class="ic">${s.icon}</span><span>${s.name}<small>${(n=>n>1?n+' صفوف':'صف واحد')(s.g.filter(x=>vis(x[0])).length)}</small></span></button>`).join('')}</div>${isAdmin?'':'<button class="btn ghost" data-act="mg" style="margin-top:14px">⚙️ تغيير صفوفي</button>'}<button class="btn adm" data-act="report" style="margin-top:14px">📊 تقرير حضور المدرسين</button><button class="btn ghost adm" data-act="pw" style="margin-top:10px">🔑 تغيير كلمة السر</button>`)}
 
 function pwScreen(){out(back('تغيير كلمة السر')+`<div class="card"><label>كلمة السر الجديدة (6 حروف على الأقل)</label><input id="np" type="password" autocomplete="new-password" dir="ltr"><div style="height:12px"></div><button class="btn" data-act="pwok">حفظ</button></div>`)}
 
@@ -146,7 +149,7 @@ const getPin=()=>{try{return localStorage.getItem('qudas-pin-v1')}catch(e){retur
 async function hashPin(p){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('q|'+p));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){return 'p'+p}}
 function pinScreen(){const has=!!getPin();out(back('تقرير حضور المدرسين')+`<div class="card"><h2>🔒 للمسؤول فقط</h2><label>${has?'اكتبي الرقم السري':'اختاري رقم سري (4 أرقام على الأقل)'}</label><input id="pin" type="password" inputmode="numeric" autocomplete="off"><div style="height:10px"></div><button class="btn" data-act="pinok">${has?'فتح التقرير':'حفظ وفتح'}</button></div>`)}
 
-function stage(id){const st=STAGES.find(x=>x.id===id);out(back(st.name)+`<div class="tiles">${st.g.map(([g,n])=>`<button class="tile" data-act="grade" data-g="${g}"><span class="ic">${st.icon}</span><span>${n}<small>${masses.filter(m=>m.grade===g).length} قداس مسجل</small></span></button>`).join('')}</div>`)}
+function stage(id){const st=STAGES.find(x=>x.id===id);out(back(st.name)+`<div class="tiles">${st.g.filter(x=>vis(x[0])).map(([g,n])=>`<button class="tile" data-act="grade" data-g="${g}"><span class="ic">${st.icon}</span><span>${n}<small>${masses.filter(m=>m.grade===g).length} قداس مسجل</small></span></button>`).join('')}</div>`)}
 
 function list(g){
   const gi=gInfo(g),items=masses.filter(m=>m.grade===g).sort((a,b)=>b.date.localeCompare(a.date));
@@ -156,12 +159,73 @@ function list(g){
     <div class="row"><b>${m.kind==='لقاء'?'لقاء'+(m.meeting?' — '+esc(m.meeting):''):'قداس'}</b></div>
     ${(m.att||[]).length?`<div class="row">الحضور (${m.att.length}): ${m.att.map(esc).join('، ')}</div>`:''}
     ${m.title?`<div class="row"><b>${esc(m.title)}</b></div>`:''}
-    ${m.paulus.ref||m.paulus.name||m.paulus.text?`<div data-tg class="sub" style="margin-top:6px;padding-top:6px"><div class="refrow" style="justify-content:space-between"><div class="row" style="margin:0">البولس: <b>${esc(m.paulus.ref)}</b> ${who(m.paulus.name,m.paulus.cls)}</div><button class="arrow sm" data-act="tg" aria-label="إظهار نص البولس">${chev}</button></div><div class="reftext rtxt">${m.paulus.text?esc(m.paulus.text):'<span style="color:var(--muted)">لم يُكتب نص القراءة بعد. اضغطي «تعديل» وأضيفيه تحت خانة الشاهد.</span>'}</div></div>`:''}
-    ${m.injil.ref||m.injil.text?`<div data-tg class="sub" style="margin-top:6px;padding-top:6px"><div class="refrow" style="justify-content:space-between"><div class="row" style="margin:0">الإنجيل: <b>${esc(m.injil.ref)}</b></div><button class="arrow sm" data-act="tg" aria-label="إظهار نص الإنجيل">${chev}</button></div><div class="reftext rtxt">${m.injil.text?esc(m.injil.text):'<span style="color:var(--muted)">لم يُكتب نص القراءة بعد. اضغطي «تعديل» وأضيفيه تحت خانة الشاهد.</span>'}</div></div>`:''}
+    ${m.paulus.ref||m.paulus.name||m.paulus.text?`<div data-tg class="sub" style="margin-top:6px;padding-top:6px"><div class="refrow" style="justify-content:space-between"><div class="row" style="margin:0">البولس: <b>${esc(m.paulus.ref)}</b> ${who(m.paulus.name,m.paulus.cls)}</div><button class="arrow sm" data-act="tg" aria-label="إظهار نص البولس">${chev}</button></div><div class="reftext rtxt" data-ref="${esc(m.paulus.ref)}" data-has="${m.paulus.text?1:0}">${m.paulus.text?esc(m.paulus.text):'<span style="color:var(--muted)">اضغطي السهم لعرض النص.</span>'}</div></div>`:''}
+    ${m.injil.ref||m.injil.text?`<div data-tg class="sub" style="margin-top:6px;padding-top:6px"><div class="refrow" style="justify-content:space-between"><div class="row" style="margin:0">الإنجيل: <b>${esc(m.injil.ref)}</b></div><button class="arrow sm" data-act="tg" aria-label="إظهار نص الإنجيل">${chev}</button></div><div class="reftext rtxt" data-ref="${esc(m.injil.ref)}" data-has="${m.injil.text?1:0}">${m.injil.text?esc(m.injil.text):'<span style="color:var(--muted)">اضغطي السهم لعرض النص.</span>'}</div></div>`:''}
     ${m.topic?`<div class="row">الطلبات عن: <b>${esc(m.topic)}</b></div>`:''}
     ${(m.prep||[]).filter(Boolean).length?`<div class="row">تجهيز الكنيسة: <b>${(m.prep||[]).filter(Boolean).map(esc).join('، ')}</b></div>`:''}
     ${(m.deacons||[]).some(x=>x.name)?`<div class="row">الشمامسة: ${(m.deacons||[]).filter(x=>x.name).map(x=>who(x.name,x.cls)).join('، ')}</div>`:''}
     ${m.hymn?`<div class="row">الترنيمة: ${esc(m.hymn)}</div>`:''}</div>`).join(''):'<div class="empty">لسه مفيش قداسات مسجلة لهذا الصف.</div>'));
+}
+
+// ===== جلب نص الكتاب المقدس (فاندايك) من ملف ar_svd.json =====
+const BOOKS=[["التكوين","تك"],["الخروج","خر"],["اللاويين","لا","لاو"],["العدد","عد"],["التثنية","تث"],["يشوع","يش"],["القضاة","قض"],["راعوث","را"],["1صموئيل","1صم"],["2صموئيل","2صم"],["1الملوك","1مل"],["2الملوك","2مل"],["1أخبار الأيام","1اخ"],["2أخبار الأيام","2اخ"],["عزرا","عز"],["نحميا","نح"],["أستير","اس"],["أيوب","ايو"],["المزامير","مز","مزمور"],["الأمثال","ام","امثال"],["الجامعة","جا"],["نشيد الأنشاد","نش"],["إشعياء","اش"],["إرميا","ار"],["مراثي إرميا","مرا","مراثي"],["حزقيال","حز"],["دانيال","دا"],["هوشع","هو"],["يوئيل","يوء"],["عاموس","عا"],["عوبديا","عو"],["يونان","يون"],["ميخا","مي"],["ناحوم","نا"],["حبقوق","حب"],["صفنيا","صف"],["حجي","حج"],["زكريا","زك"],["ملاخي","ملا"],["متى","مت"],["مرقس","مر"],["لوقا","لو","لوق"],["يوحنا","يو"],["أعمال الرسل","اع","اعمال"],["رومية","رو"],["1كورنثوس","1كو"],["2كورنثوس","2كو"],["غلاطية","غل"],["أفسس","اف"],["فيلبي","في"],["كولوسي","كو"],["1تسالونيكي","1تس"],["2تسالونيكي","2تس"],["1تيموثاوس","1تي"],["2تيموثاوس","2تي"],["تيطس","تي"],["فليمون","فل","فلم"],["العبرانيين","عب"],["يعقوب","يع"],["1بطرس","1بط"],["2بطرس","2بط"],["1يوحنا","1يو"],["2يوحنا","2يو"],["3يوحنا","3يو"],["يهوذا","يه"],["رؤيا يوحنا","رؤ","رؤيا"]];
+const AR_D='٠١٢٣٤٥٦٧٨٩';
+const nrm=s=>String(s||'').replace(/[٠-٩]/g,d=>AR_D.indexOf(d)).replace(/[\u064B-\u0652\u0640]/g,'').replace(/[أإآٱ]/g,'ا').replace(/ى/g,'ي').replace(/ة/g,'ه').replace(/ؤ/g,'و').replace(/ئ/g,'ي');
+const BMAP={};BOOKS.forEach((al,i)=>al.forEach(a=>{BMAP[nrm(a).replace(/\s+/g,'')]=i}));
+function bookIdx(raw){
+  let t=' '+nrm(raw)+' ',n='';
+  t=t.replace(/\s(الاولي|الاول)(?=\s)/,()=>{n='1';return ' '}).replace(/\s(الثانيه|الثاني)(?=\s)/,()=>{n='2';return ' '}).replace(/\s(الثالثه|الثالث)(?=\s)/,()=>{n='3';return ' '});
+  t=t.replace(/\s(رساله|معلمنا|لمعلمنا|بولس|الرسول|القديس|للقديس|الي|سفر|انجيل|بشاره|اصحاح|الاصحاح)(?=\s)/g,' ').replace(/\s(رساله|معلمنا|لمعلمنا|بولس|الرسول|القديس|للقديس|الي|سفر|انجيل|بشاره)(?=\s)/g,' ');
+  t=t.replace(/\s+/g,'');
+  if(n&&!/^\d/.test(t))t=n+t;
+  return t in BMAP?BMAP[t]:-1;
+}
+function parseRef(raw){
+  const t=nrm(raw).replace(/[–—−]/g,'-').replace(/،/g,',').replace(/\s+/g,' ').trim();
+  const m=t.match(/^(\d?\s*[^\d]+?)\s*(\d+)\s*(?::\s*(.*))?$/);if(!m)return null;
+  const book=bookIdx(m[1]);if(book<0)return null;
+  const ch=+m[2],v=(m[3]||'').trim();
+  if(!v)return{book,ch,spec:null};
+  const x=v.match(/^(\d+)\s*-\s*(\d+)\s*:\s*(\d+)$/);
+  if(x)return{book,ch,spec:{cross:true,v1:+x[1],ch2:+x[2],v2:+x[3]}};
+  const parts=[];for(const p of v.split(/[,;]/)){const y=p.trim().match(/^(\d+)(?:\s*-\s*(\d+))?$/);if(!y)return null;parts.push([+y[1],y[2]?+y[2]:+y[1]])}
+  return{book,ch,spec:parts};
+}
+let BIBLE=null,biblePromise=null;
+function loadBible(){
+  if(!biblePromise)biblePromise=fetch('ar_svd.json').then(r=>{if(!r.ok)throw new Error('http '+r.status);return r.text()})
+   .then(t=>{const j=JSON.parse(t.replace(/^\uFEFF/,''));if(!Array.isArray(j)||j.length<66)throw new Error('format');BIBLE=j;return j}).catch(e=>{biblePromise=null;throw e});
+  return biblePromise;
+}
+async function getPassage(ref){
+  const p=parseRef(ref);
+  if(!p)return{err:'مقدرتش أفهم الشاهد. اكتبيه بالشكل: رو ٥: ١-٥ أو ١ كو ١٣: ٤-٧'};
+  let bible;try{bible=await loadBible()}catch(e){return{err:'تعذّر تحميل ملف الكتاب (ar_svd.json). اكتبي النص بإيدك.'}}
+  const b=bible[p.book],chs=Array.isArray(b)?b:((b&&b.chapters)||[]);
+  const clean=v=>String(v).replace(/\s+/g,' ').trim();
+  const out=[],miss='الشاهد ده مش موجود في الكتاب، راجعي أرقام الأصحاح والآيات.';
+  const take=(c,a,z)=>{const vs=chs[c-1];if(!vs)return false;for(let i=a;i<=Math.min(z,vs.length);i++)if(vs[i-1]!=null)out.push(clean(vs[i-1]));return true};
+  if(!p.spec){const vs=chs[p.ch-1];if(!vs)return{err:miss};vs.forEach(v=>out.push(clean(v)))}
+  else if(p.spec.cross){const s=p.spec;for(let c=p.ch;c<=s.ch2;c++){const vs=chs[c-1];if(!vs)return{err:miss};take(c,c===p.ch?s.v1:1,c===s.ch2?s.v2:vs.length)}}
+  else{for(const[a,z]of p.spec){if(!take(p.ch,a,z))return{err:miss}}}
+  if(!out.length)return{err:miss};
+  return{text:out.join(' ')};
+}
+async function fillText(box,force){
+  const ta=box.querySelector('textarea'),msg=box.querySelector('.msg'),rt=box.querySelector('.rtxt');
+  const say=t=>{if(msg)msg.textContent=t};
+  if(ta){
+    const o=draft[ta.dataset.k.split('.')[0]];
+    if(!o.ref){say('اكتبي الشاهد الأول، وبعدين افتحي السهم.');return}
+    if(!force&&o.text&&!(o._auto&&o._auto!==o.ref)){say('');return}
+    say('جاري جلب النص…');const r=await getPassage(o.ref);
+    if(r.err){say(r.err);return}
+    o.text=r.text;o._auto=o.ref;ta.value=r.text;say('تم جلب النص من الكتاب المقدس (فاندايك). راجعيه، وتقدري تعدّليه.');
+  }else if(rt&&rt.dataset.ref&&rt.dataset.has==='0'){
+    rt.innerHTML='<span style="color:var(--muted)">جاري جلب النص…</span>';
+    const r=await getPassage(rt.dataset.ref);
+    if(r.err)rt.innerHTML='<span style="color:var(--muted)">'+esc(r.err)+'</span>';else{rt.textContent=r.text;rt.dataset.has='1'}
+  }
 }
 
 function form(){
@@ -176,12 +240,12 @@ function form(){
   <div class="card mo"><h2>قراءات القداس</h2>
     <div data-tg><label>البولس</label>
       <div class="refrow"><input data-k="paulus.ref" value="${esc(d.paulus.ref)}" placeholder="الشاهد، مثال: رو ٥: ١-٥"><button class="arrow" data-act="tg" aria-label="إظهار النص">${chev}</button></div>
-      <div class="reftext"><textarea data-k="paulus.text" placeholder="نص الجزء المقروء">${esc(d.paulus.text)}</textarea></div>
+      <div class="reftext"><textarea data-k="paulus.text" placeholder="هيظهر هنا تلقائيًا لما تفتحي السهم، أو اكتبيه بإيدك">${esc(d.paulus.text)}</textarea><div class="note msg"></div><button class="btn ghost" data-act="refetch" style="margin-top:8px;padding:8px">🔄 جلب النص من الكتاب</button></div>
       <div class="two"><div><label>اسم الطالب</label><input data-k="paulus.name" value="${esc(d.paulus.name)}"></div>
       <div><label>الفصل</label>${sel('data-k="paulus.cls"',d.paulus.cls)}</div></div></div>
     <div class="sub" data-tg><label>الإنجيل</label>
       <div class="refrow"><input data-k="injil.ref" value="${esc(d.injil.ref)}" placeholder="الشاهد، مثال: يو ٣: ١-١٦"><button class="arrow" data-act="tg" aria-label="إظهار النص">${chev}</button></div>
-      <div class="reftext"><textarea data-k="injil.text" placeholder="نص الجزء المقروء">${esc(d.injil.text)}</textarea></div></div></div>
+      <div class="reftext"><textarea data-k="injil.text" placeholder="هيظهر هنا تلقائيًا لما تفتحي السهم، أو اكتبيه بإيدك">${esc(d.injil.text)}</textarea><div class="note msg"></div><button class="btn ghost" data-act="refetch" style="margin-top:8px;padding:8px">🔄 جلب النص من الكتاب</button></div></div></div>
   <div class="card mo"><h2>الطلبات</h2>
     <label>الطلبات عن</label><input data-k="topic" value="${esc(d.topic)}" placeholder="مثال: الصوم، المرضى، الامتحانات">
     <label>الطلاب اللي جهّزوا الطلبات</label>
@@ -201,13 +265,13 @@ function form(){
 }
 
 function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.remove(),1600)}
-function go(n){nav=n;({home:()=>home(),stage:()=>stage(n.s),grade:()=>list(n.g),form:()=>form(),teachers:()=>unlocked?teachersScreen():pinScreen(),report:()=>reportScreen(),pin:()=>pinScreen(),pw:()=>pwScreen()})[n.v]()}
+function go(n){nav=n;({home:()=>home(),stage:()=>stage(n.s),grade:()=>list(n.g),form:()=>form(),teachers:()=>unlocked?teachersScreen():pinScreen(),report:()=>reportScreen(),pin:()=>pinScreen(),pw:()=>pwScreen(),mg:()=>gradesPicker()})[n.v]()}
 
 const app=document.getElementById('app');
 const onIn=e=>{const t=e.target;
   if(t.dataset.rp){rep[t.dataset.rp]=t.value;calcReport();return}
   if(t.dataset.a!==undefined){const n=t.dataset.a,i=draft.att.indexOf(n);if(t.checked&&i<0)draft.att.push(n);if(!t.checked&&i>=0)draft.att.splice(i,1)}
-  else if(t.dataset.k){const p=t.dataset.k.split('.');p.length==2?draft[p[0]][p[1]]=t.value:draft[p[0]]=t.value;if(t.dataset.k==='kind')app.classList.toggle('meet',t.value==='لقاء')}
+  else if(t.dataset.k){const p=t.dataset.k.split('.');p.length==2?draft[p[0]][p[1]]=t.value:draft[p[0]]=t.value;if(p[1]==='text'&&draft[p[0]])draft[p[0]]._auto=null;if(t.dataset.k==='kind')app.classList.toggle('meet',t.value==='لقاء')}
   else if(t.dataset.p){draft.prep[+t.dataset.p]=t.value}
   else if(t.dataset.d){const[i,k]=t.dataset.d.split('.');draft.deacons[+i][k]=t.value}
   else if(t.dataset.r){const[i,k]=t.dataset.r.split('.');draft.reqs[+i][k]=t.value}};
@@ -223,7 +287,8 @@ app.addEventListener('click',e=>{
     else if(nav.v==='grade')go({v:'stage',s:gInfo(nav.g).st.id});
     else if(nav.v==='teachers')go({v:'report'});
     else go({v:'home'})}
-  else if(a==='tg')b.closest('[data-tg]').classList.toggle('open');
+  else if(a==='tg'){const bx=b.closest('[data-tg]');bx.classList.toggle('open');if(bx.classList.contains('open'))fillText(bx)}
+  else if(a==='refetch')fillText(b.closest('[data-tg]'),true);
   else if(a==='teachers')go(unlocked?{v:'teachers'}:{v:'pin'});
   else if(a==='report')go(unlocked?{v:'report'}:{v:'pin'});
   else if(a==='pinok'){(async()=>{const v=document.getElementById('pin').value.trim(),h=await hashPin(v),cur=getPin();
@@ -234,6 +299,8 @@ app.addEventListener('click',e=>{
   else if(a==='login'){(async()=>{b.disabled=true;const r=await sb.auth.signInWithPassword({email:(u=>u.includes('@')?u:u+'@qudas.app')(document.getElementById('lemail').value.trim().toLowerCase()),password:document.getElementById('lpass').value});if(r.error){toast('اسم المستخدم أو كلمة السر غلط');b.disabled=false;return}init()})()}
   else if(a==='logout'){(async()=>{await sb.auth.signOut();masses=[];teachers=[];isAdmin=false;unlocked=false;document.body.classList.remove('isadmin');loginScreen()})()}
   else if(a==='retry')init();
+  else if(a==='mg')go({v:'mg'});
+  else if(a==='mgok'){const g=[...document.querySelectorAll('[data-mg]:checked')].map(x=>x.dataset.mg);if(!g.length){toast('اختاري صف واحد على الأقل');return}myG=g;try{localStorage.setItem('mm-grades',JSON.stringify(g))}catch(e){}go({v:'home'})}
   else if(a==='pw')go({v:'pw'});
   else if(a==='pwok'){(async()=>{const v=document.getElementById('np').value;if(v.length<6){toast('6 حروف على الأقل');return}b.disabled=true;const r=await sb.auth.updateUser({password:v});b.disabled=false;if(r.error){toast('تعذّر التغيير');return}toast('تم تغيير كلمة السر ✓');go({v:'home'})})()}
   else if(a==='addp'){draft.prep.push('');form()}
